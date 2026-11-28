@@ -1,5 +1,6 @@
 import prisma from "./prisma.service";
 import { getSignedDownloadUrl } from "./s3.service";
+import { indexDocumentText } from "./rag.service";
 
 const PROCESSING_SERVICE_URL = process.env.DOCUMENT_PROCESSING_SERVICE_URL || "http://127.0.0.1:8001";
 
@@ -80,6 +81,15 @@ export async function triggerDocumentProcessing(payload: ProcessingRequestPayloa
         console.log("[processing] Updated document with processing result", { documentId, processor: result?.processor, extractedTextLength: result?.extractedText?.length || 0 });
       } catch (updateError) {
         console.error("[processing] Failed to update document with processing result:", updateError);
+      }
+
+      if (documentId && payload.userId && result?.extractedText) {
+        try {
+          await indexDocumentText(documentId, payload.userId, result.extractedText);
+          console.log("[processing] Indexed document text for RAG", { documentId });
+        } catch (indexError: any) {
+          console.error("[processing] Failed to index document text:", indexError?.message);
+        }
       }
     }
 

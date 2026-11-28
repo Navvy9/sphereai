@@ -1308,6 +1308,48 @@ code {
   color: var(--text);
 }
 
+.chat-messages {
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 16px 0;
+}
+
+.chat-message {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(91, 101, 255, 0.06);
+}
+
+.chat-message.user {
+  background: rgba(30, 41, 59, 0.06);
+}
+
+.chat-message p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+}
+
+.chat-loading,
+.chat-sources {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.chat-form {
+  display: flex;
+  gap: 10px;
+}
+
+.chat-form input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #fff;
+}
+
 .pulse-card {
   animation: pulseBorder 8s ease-in-out infinite;
 }

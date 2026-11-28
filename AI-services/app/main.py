@@ -13,6 +13,14 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 import ssl
 
+from dotenv import load_dotenv
+
+AI_SERVICE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROJECT_ROOT = os.path.dirname(AI_SERVICE_DIR)
+load_dotenv(os.path.join(AI_SERVICE_DIR, ".env"))
+load_dotenv(os.path.join(PROJECT_ROOT, ".env"))
+load_dotenv(os.path.join(PROJECT_ROOT, "Backend", ".env"))
+
 try:
     import certifi
 except ImportError:  # pragma: no cover - fallback for environments without certifi
@@ -38,11 +46,43 @@ except ImportError:  # pragma: no cover - fallback for restricted environments
 from app.processors.registry import ProcessorRegistry
 from app.schemas import DocumentProcessingRequest, ProcessingResult
 from app.services.s3_service import S3Service
+from app.schemas import ChatRequest, ChatResult, EmbedRequest, EmbedResult, IndexDocumentRequest, IndexDocumentResult, TextChunk
+
+try:
+    from openai import OpenAI
+except ImportError:  # pragma: no cover - optional until dependencies are installed
+    OpenAI = None
 
 registry = ProcessorRegistry()
 s3_service = S3Service()
 logger = logging.getLogger("sphereai.processing")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+openai_client = OpenAI(api_key=os.getenv("OPENAI_API_KEY")) if OpenAI is not None and os.getenv("OPENAI_API_KEY") else None
+EMBEDDING_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
+CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-4o-mini")
+
+
+def _chunk_text(text: str, chunk_size: int = 1400, overlap: int = 200) -> list[str]:
+    cleaned = " ".join(text.split())
+    if not cleaned:
+        return []
+    chunks: list[str] = []
+    start = 0
+    while start < len(cleaned):
+        end = min(start + chunk_size, len(cleaned))
+        chunks.append(cleaned[start:end])
+        if end == len(cleaned):
+            break
+        start = end - overlap
+    return chunks
+
+
+def _embed(text: str) -> list[float]:
+    if openai_client is None:
+        raise HTTPException(status_code=503, detail="OPENAI_API_KEY is not configured")
+    response = openai_client.embeddings.create(model=EMBEDDING_MODEL, input=text)
+    return response.data[0].embedding
 
 
 def _build_ssl_context() -> ssl.SSLContext:
@@ -82,6 +122,51 @@ if FastAPI is not None:
     @app.get("/health")
     def health() -> dict[str, Any]:
         return {"status": "ok", "service": "sphereai-document-processing"}
+
+    @app.post("/embed", response_model=EmbedResult)
+    def embed_text(request: EmbedRequest) -> EmbedResult:
+        return EmbedResult(embedding=_embed(request.text))
+
+    @app.post("/index", response_model=IndexDocumentResult)
+    def index_document(request: IndexDocumentRequest) -> IndexDocumentResult:
+        chunks = []
+        for position, content in enumerate(_chunk_text(request.text)):
+            chunks.append(TextChunk(content=content, position=position, embedding=_embed(content)))
+        return IndexDocumentResult(documentId=request.documentId, chunks=chunks)
+
+    @app.post("/chat", response_model=ChatResult)
+    def chat(request: ChatRequest) -> ChatResult:
+        if openai_client is None:
+            raise HTTPException(status_code=503, detail="OPENAI_API_KEY is not configured")
+
+        context_text = "\n\n".join(
+            f"[Source: {context.fileName}]\n{context.content}"
+            for context in request.contexts
+        )
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "Answer only from the provided document context. If the context does not contain "
+                    "the answer, say that you could not find it in the user's stored documents. "
+                    "Cite the source file name when useful."
+                ),
+            }
+        ]
+        for message in request.history[-8:] if request.history else []:
+            if message.role in ("user", "assistant"):
+                messages.append({"role": message.role, "content": message.content})
+        messages.append({
+            "role": "user",
+            "content": f"Document context:\n{context_text or '[No relevant documents found]'}\n\nQuestion:\n{request.question}",
+        })
+
+        response = openai_client.chat.completions.create(
+            model=CHAT_MODEL,
+            messages=messages,
+            temperature=0.2,
+        )
+        return ChatResult(answer=response.choices[0].message.content or "")
 
     @app.post("/process", response_model=ProcessingResult)
     async def process_document(request: DocumentProcessingRequest) -> ProcessingResult:

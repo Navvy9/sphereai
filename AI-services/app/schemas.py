@@ -43,3 +43,48 @@ class ProcessingResult(BaseModel):
     ocrApplied: bool = False
     warnings: List[str] = Field(default_factory=list)
     metadata: Dict[str, Any] = Field(default_factory=dict)
+
+
+class IndexDocumentRequest(BaseModel):
+    documentId: str
+    text: str
+
+
+class TextChunk(BaseModel):
+    content: str
+    position: int
+    embedding: List[float]
+
+
+class IndexDocumentResult(BaseModel):
+    documentId: str
+    chunks: List[TextChunk]
+
+
+class EmbedRequest(BaseModel):
+    text: str
+
+
+class EmbedResult(BaseModel):
+    embedding: List[float]
+
+
+class ChatContext(BaseModel):
+    documentId: str
+    fileName: str
+    content: str
+
+
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+
+class ChatRequest(BaseModel):
+    question: str
+    contexts: List[ChatContext] = Field(default_factory=list)
+    history: List[ChatMessage] = Field(default_factory=list)
+
+
+class ChatResult(BaseModel):
+    answer: str

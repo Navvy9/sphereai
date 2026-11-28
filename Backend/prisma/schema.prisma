@@ -18,23 +18,38 @@ model User {
 }
 
 model Document {
-  id                   String    @id @default(cuid())
-  userId               String
-  fileName             String
-  originalFileName     String
-  mimeType             String
-  fileSize             Int
-  s3Key                String    @unique
-  bucketName           String?
-  processingStatus     String    @default("queued")
-  processor            String?
-  extractedText        String?
-  processingError      String?
-  processingStartedAt  DateTime?
-  processedAt          DateTime?
-  uploadedAt           DateTime  @default(now())
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
+  id                  String          @id @default(cuid())
+  userId              String
+  fileName            String
+  originalFileName    String
+  mimeType            String
+  fileSize            Int
+  s3Key               String          @unique
+  bucketName          String?
+  processingStatus    String          @default("queued")
+  processor           String?
+  extractedText       String?
+  processingError     String?
+  processingStartedAt DateTime?
+  processedAt         DateTime?
+  uploadedAt          DateTime        @default(now())
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  chunks              DocumentChunk[]
 
+  @@index([userId])
+}
+
+model DocumentChunk {
+  id         String   @id @default(cuid())
+  documentId String
+  userId     String
+  content    String
+  embedding  Float[]
+  position   Int
+  createdAt  DateTime @default(now())
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, position])
   @@index([userId])
 }

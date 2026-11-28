@@ -3,6 +3,7 @@ import { useAuth } from "react-oidc-context";
 import { useNavigate } from "react-router-dom";
 import UploadForm from "./components/UploadForm";
 import DocumentList from "./components/DocumentList";
+import ChatPanel from "./components/ChatPanel";
 
 export default function Dashboard() {
   const auth = useAuth();
@@ -143,6 +144,8 @@ export default function Dashboard() {
       </header>
 
       <section className="dashboard-main">
+        <ChatPanel />
+
         <div className="card pulse-card">
           <div className="card-header">
             <h2>Upload a document</h2>
