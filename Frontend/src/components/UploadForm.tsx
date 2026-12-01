@@ -138,26 +138,37 @@ export default function UploadForm({ onUploaded }: { onUploaded?: () => void }) 
   };
 
   return (
-    <div>
+    <div className="workspace-upload-form">
       <div
+        className={`workspace-dropzone ${file ? "has-file" : ""}`}
         onDragOver={(e) => e.preventDefault()}
         onDrop={handleDrop}
-        style={{ padding: 20, border: "2px dashed #ccc", borderRadius: 8, textAlign: "center" }}
       >
         <input ref={inputRef} type="file" style={{ display: "none" }} onChange={(e) => onFile(e.target.files?.[0] || null)} />
-        <div>
-          {file ? <strong>{file.name}</strong> : <span>Drag & drop a file here, or</span>}
+        <span className="workspace-upload-icon" aria-hidden="true">↑</span>
+        <div className="workspace-dropzone-copy">
+          {file ? (
+            <>
+              <strong>{file.name}</strong>
+              <span>Ready to add to your library</span>
+            </>
+          ) : (
+            <>
+              <strong>Drop a file here</strong>
+              <span>PDF, image, DOCX or text</span>
+            </>
+          )}
         </div>
-        <button onClick={pick} style={{ marginTop: 12 }}>
-          Choose file
+        <button className="workspace-choose-file" type="button" onClick={pick}>
+          Browse files
         </button>
       </div>
 
-      <div style={{ marginTop: 12 }}>
-        <button onClick={upload} disabled={!file || loading}>
-          {loading ? "Uploading…" : "Upload"}
+      <div className="workspace-upload-actions">
+        <button className="workspace-upload-button" onClick={upload} disabled={!file || loading}>
+          {loading ? "Uploading…" : "Upload document"}
         </button>
-        {message && <div style={{ marginTop: 8 }}>{message}</div>}
+        {message && <div className="workspace-upload-message" role="status">{message}</div>}
       </div>
     </div>
   );

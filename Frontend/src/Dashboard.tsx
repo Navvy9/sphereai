@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import UploadForm from "./components/UploadForm";
 import DocumentList from "./components/DocumentList";
 import ChatPanel from "./components/ChatPanel";
+import ThreeScene from "./ThreeScene";
 
 export default function Dashboard() {
   const auth = useAuth();
@@ -108,58 +109,83 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <span className="eyebrow">SphereAI Control Center</span>
-          <h1>Command your document intelligence workflow.</h1>
-        </div>
-        <button className="btn btn-ghost logout-btn" onClick={handleLogout}>Logout</button>
-      </div>
-
-      <header className="dashboard-hero">
-        <div className="dashboard-hero-copy">
-          <p>
-            Review secure files, monitor storage usage, and batch operations from a clean, terminal-inspired interface designed for modern productivity.
-          </p>
-          <div className="dashboard-hero-actions">
-            <button className="btn">Upload document</button>
-            <button className="btn-outline" onClick={() => setRefreshKey((k) => k + 1)}>Refresh view</button>
-          </div>
-        </div>
-
-        <div className="dashboard-terminal-card">
-          <div className="terminal-header">
-            <span className="terminal-dot red" />
-            <span className="terminal-dot yellow" />
-            <span className="terminal-dot green" />
-          </div>
-          <div className="terminal-body">
-            <div className="terminal-line">{'>'} welcome {userBadge}</div>
-            <div className="terminal-line">{'>'} documents: <strong>{docsCount ?? 0}</strong></div>
-            <div className="terminal-line">{'>'} storage: <strong>{storageMb ?? 0} MB</strong></div>
-            <div className="terminal-line terminal-fade">{'>'} last sync completed successfully.</div>
-          </div>
+    <div className="workspace-dashboard">
+      <header className="workspace-topbar">
+        <a className="workspace-brand" href="/dashboard" aria-label="SphereAI home">
+          <span className="workspace-brand-mark">S</span>
+          <span>SphereAI</span>
+        </a>
+        <div className="workspace-account">
+          <span className="workspace-user">{userBadge}</span>
+          <button className="workspace-logout" onClick={handleLogout}>Sign out</button>
         </div>
       </header>
 
-      <section className="dashboard-main">
-        <ChatPanel />
-
-        <div className="card pulse-card">
-          <div className="card-header">
-            <h2>Upload a document</h2>
-            <span className="status-pill">AI-ready</span>
+      <main className="workspace-content">
+        <section className="workspace-intro">
+          <div className="workspace-intro-copy">
+            <span className="workspace-eyebrow">YOUR PRIVATE KNOWLEDGE SPACE</span>
+            <h1>Find answers in your documents.</h1>
+            <p>Ask a question in plain language. SphereAI searches your uploaded files and shows where each answer came from.</p>
+            <button
+              className="workspace-primary-button"
+              onClick={() =>
+                document.getElementById("upload-section")?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "center",
+                })
+              }
+            >
+              Add a document <span aria-hidden="true">+</span>
+            </button>
           </div>
-          <p className="card-text">Drop files, add metadata, and let SphereAI index your content instantly.</p>
-          <UploadForm onUploaded={() => setRefreshKey((k) => k + 1)} />
-        </div>
+          <div className="workspace-art" aria-hidden="true">
+            <span className="workspace-art-glow" />
+            <ThreeScene className="workspace-orb" />
+          </div>
+        </section>
 
-        <div className="card" style={{ marginTop: 24 }}>
-          <h2>Your Documents</h2>
+        <section className="workspace-stats" aria-label="Library summary">
+          <div className="workspace-stat">
+            <span className="workspace-stat-label">Documents</span>
+            <strong>{docsCount ?? 0}</strong>
+          </div>
+          <span className="workspace-stat-divider" />
+          <div className="workspace-stat">
+            <span className="workspace-stat-label">Storage used</span>
+            <strong>{storageMb ?? 0} <small>MB</small></strong>
+          </div>
+          <span className="workspace-stat-note">
+            <span className="workspace-status-dot" /> Private to you
+          </span>
+          <button className="workspace-refresh" onClick={() => setRefreshKey((key) => key + 1)}>
+            Refresh library
+          </button>
+        </section>
+
+        <section className="workspace-grid">
+          <div className="workspace-chat-area">
+            <ChatPanel />
+          </div>
+          <aside className="workspace-upload card" id="upload-section">
+            <span className="workspace-section-kicker">GROW YOUR LIBRARY</span>
+            <h2>Add a document</h2>
+            <p>Upload PDFs, images, and text files to make them searchable in chat.</p>
+            <UploadForm onUploaded={() => setRefreshKey((key) => key + 1)} />
+          </aside>
+        </section>
+
+        <section className="workspace-library">
+          <div className="workspace-library-heading">
+            <div>
+              <span className="workspace-section-kicker">YOUR FILES</span>
+              <h2>Document library</h2>
+            </div>
+            <span className="workspace-library-count">{docsCount ?? 0} files</span>
+          </div>
           <DocumentList refreshKey={refreshKey} />
-        </div>
-      </section>
+        </section>
+      </main>
     </div>
   );
 }
