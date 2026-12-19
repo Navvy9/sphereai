@@ -127,17 +127,6 @@ export default function Dashboard() {
             <span className="workspace-eyebrow">YOUR PRIVATE KNOWLEDGE SPACE</span>
             <h1>Find answers in your documents.</h1>
             <p>Ask a question in plain language. SphereAI searches your uploaded files and shows where each answer came from.</p>
-            <button
-              className="workspace-primary-button"
-              onClick={() =>
-                document.getElementById("upload-section")?.scrollIntoView({
-                  behavior: "smooth",
-                  block: "center",
-                })
-              }
-            >
-              Add a document <span aria-hidden="true">+</span>
-            </button>
           </div>
           <div className="workspace-art" aria-hidden="true">
             <span className="workspace-art-glow" />
