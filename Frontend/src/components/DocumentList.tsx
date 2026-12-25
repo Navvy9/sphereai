@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "react-oidc-context";
+import { API_BASE_URL } from "../config";
 
 type Doc = {
   id: string;
@@ -29,7 +30,7 @@ export default function DocumentList({ refreshKey }: { refreshKey?: number }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("http://localhost:5001/api/documents?page=1&limit=1000", {
+      const res = await fetch(`${API_BASE_URL}/api/documents?page=1&limit=1000`, {
         headers: {
           Authorization: `Bearer ${auth.user.access_token}`,
           "x-id-token": auth.user?.id_token || "",
@@ -70,7 +71,7 @@ export default function DocumentList({ refreshKey }: { refreshKey?: number }) {
   }, [auth.user, refreshKey]);
 
   const fetchDownloadUrl = async (id: string) => {
-    const res = await fetch(`http://localhost:5001/api/documents/${id}`, {
+    const res = await fetch(`${API_BASE_URL}/api/documents/${id}`, {
       headers: {
         Authorization: `Bearer ${auth.user?.access_token}`,
         "x-id-token": auth.user?.id_token || "",
@@ -94,7 +95,7 @@ export default function DocumentList({ refreshKey }: { refreshKey?: number }) {
   const remove = async (id: string) => {
     if (!confirm("Delete this document?")) return;
     try {
-      const res = await fetch(`http://localhost:5001/api/documents/${id}`, {
+      const res = await fetch(`${API_BASE_URL}/api/documents/${id}`, {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${auth.user?.access_token}`,

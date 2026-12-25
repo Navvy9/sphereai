@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useAuth } from "react-oidc-context";
+import { API_BASE_URL } from "../config";
 
 type Message = {
   role: "user" | "assistant";
@@ -38,7 +39,7 @@ export default function ChatPanel() {
     setMessages((current) => [...current, { role: "user", content: text }]);
 
     try {
-      const response = await fetch("http://localhost:5001/api/chat", {
+      const response = await fetch(`${API_BASE_URL}/api/chat`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

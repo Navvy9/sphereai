@@ -274,6 +274,26 @@ npm run dev -- --host 0.0.0.0
 - AI service: http://localhost:8001
 - PostgreSQL: localhost:5433
 
+### Fast local setup
+
+After copying the example environment files into their service directories:
+
+```bash
+npm run setup
+npm run dev
+```
+
+`npm run setup` installs root, backend, frontend, and Python dependencies.
+`npm run dev` starts Docker PostgreSQL, applies Prisma migrations, and runs the frontend, backend, and AI service together.
+
+Use service-specific environment files:
+
+- `Backend/.env`
+- `AI-services/.env`
+- `Frontend/.env`
+
+Do not commit real secrets. The checked-in `*.env.example` files document the required variables.
+
 ---
 
 ## Prisma setup
@@ -424,6 +444,17 @@ This service supports file processing such as:
 
 ## Production deployment
 
+Before deploying, the frontend uses `VITE_API_URL` for all backend requests.
+The backend uses `DOCUMENT_PROCESSING_SERVICE_URL` for AI requests.
+
+Use the hosting provider's environment-variable settings for secrets:
+
+- `OPENAI_API_KEY`: AI service only
+- `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`: backend only
+- `DATABASE_URL`: backend only
+- Cognito IDs: frontend and backend as appropriate
+- `FRONTEND_URL`: backend CORS configuration
+
 ### Option 1: Frontend deployment with Vercel
 
 1. Push code to GitHub
@@ -449,6 +480,7 @@ VITE_COGNITO_AUTHORITY=https://cognito-idp.us-east-1.amazonaws.com/us-east-1_xxx
 VITE_COGNITO_CLIENT_ID=your_cognito_client_id
 VITE_COGNITO_REDIRECT_URI=https://your-frontend-domain/auth/callback
 VITE_COGNITO_POST_LOGOUT_REDIRECT_URI=https://your-frontend-domain
+VITE_API_URL=https://your-backend-domain
 ```
 
 ### Option 2: Backend deployment with Render / Railway
@@ -479,6 +511,8 @@ AWS_SECRET_ACCESS_KEY=your_secret_key
 AWS_S3_BUCKET_NAME=your-s3-bucket-name
 COGNITO_USER_POOL_ID=us-east-1_xxxxxxxxx
 COGNITO_CLIENT_ID=your_cognito_client_id
+FRONTEND_URL=https://your-frontend-domain
+DOCUMENT_PROCESSING_SERVICE_URL=https://your-ai-service-domain
 ```
 
 Also run database migrations after deployment:
@@ -506,7 +540,9 @@ uvicorn app.main:app --host 0.0.0.0 --port 8001
 Environment variables:
 
 ```env
-PORT=8001
+OPENAI_API_KEY=your-openai-api-key
+OPENAI_EMBEDDING_MODEL=text-embedding-3-small
+OPENAI_CHAT_MODEL=gpt-4o-mini
 ```
 
 ### Option 4: Postgres database deployment

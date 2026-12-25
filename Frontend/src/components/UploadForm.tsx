@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { useAuth } from "react-oidc-context";
+import { API_BASE_URL } from "../config";
 
 export default function UploadForm({ onUploaded }: { onUploaded?: () => void }) {
   const auth = useAuth();
@@ -41,7 +42,7 @@ export default function UploadForm({ onUploaded }: { onUploaded?: () => void }) 
         const form = new FormData();
         form.append("file", file, file.name);
 
-        const proxyRes = await fetch("http://localhost:5001/api/documents/proxy", {
+        const proxyRes = await fetch(`${API_BASE_URL}/api/documents/proxy`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${auth.user?.access_token}`,
@@ -66,7 +67,7 @@ export default function UploadForm({ onUploaded }: { onUploaded?: () => void }) 
         await proxyRes.json().catch(() => null);
       } else {
         // Production: use presigned upload flow
-        const metaRes = await fetch("http://localhost:5001/api/documents/upload-url", {
+        const metaRes = await fetch(`${API_BASE_URL}/api/documents/upload-url`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -101,7 +102,7 @@ export default function UploadForm({ onUploaded }: { onUploaded?: () => void }) 
         }
 
         // create metadata record for production flow
-        const createRes = await fetch("http://localhost:5001/api/documents", {
+        const createRes = await fetch(`${API_BASE_URL}/api/documents`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

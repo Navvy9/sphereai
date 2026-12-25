@@ -5,6 +5,7 @@ import UploadForm from "./components/UploadForm";
 import DocumentList from "./components/DocumentList";
 import ChatPanel from "./components/ChatPanel";
 import ThreeScene from "./ThreeScene";
+import { API_BASE_URL } from "./config";
 
 export default function Dashboard() {
   const auth = useAuth();
@@ -27,7 +28,7 @@ export default function Dashboard() {
       }
 
       try {
-        const res = await fetch("http://localhost:5001/api/user/profile", {
+        const res = await fetch(`${API_BASE_URL}/api/user/profile`, {
           headers: {
             Authorization: `Bearer ${auth.user.access_token}`,
             "x-id-token": auth.user?.id_token || "",
@@ -57,7 +58,7 @@ export default function Dashboard() {
     const loadStats = async () => {
       if (!auth.user?.access_token) return;
       try {
-        const res = await fetch("http://localhost:5001/api/documents?page=1&limit=1000", {
+        const res = await fetch(`${API_BASE_URL}/api/documents?page=1&limit=1000`, {
           headers: {
             Authorization: `Bearer ${auth.user.access_token}`,
             "x-id-token": auth.user?.id_token || "",

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "react-oidc-context";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "./config";
 
 export default function Profile() {
   const auth = useAuth();
@@ -18,7 +19,7 @@ export default function Profile() {
     const load = async () => {
       try {
         setLoading(true);
-        const res = await fetch("http://localhost:5001/api/user/profile", {
+        const res = await fetch(`${API_BASE_URL}/api/user/profile`, {
           headers: {
             Authorization: `Bearer ${auth.user?.access_token}`,
             "x-id-token": auth.user?.id_token || "",
@@ -43,7 +44,7 @@ export default function Profile() {
   const save = async () => {
     try {
       setLoading(true);
-      const res = await fetch("http://localhost:5001/api/user/profile", {
+      const res = await fetch(`${API_BASE_URL}/api/user/profile`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",

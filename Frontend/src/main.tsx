@@ -18,9 +18,6 @@ const cognitoAuthConfig = {
   post_logout_redirect_uri: import.meta.env.VITE_COGNITO_POST_LOGOUT_REDIRECT_URI,
   response_type: "code",
   scope: "openid email profile",
-  onSigninCallback: () => {
-    window.history.replaceState({}, document.title, window.location.pathname);
-  },
 };
 
 ReactDOM.createRoot(document.getElementById("root")!).render(

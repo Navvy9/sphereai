@@ -3,7 +3,12 @@
   "private": true,
   "scripts": {
     "db": "docker compose up -d db",
-    "dev": "docker compose up -d db && concurrently --names frontend,backend,python --prefix-colors cyan,green,magenta \"cd Frontend && npm run dev -- --host 0.0.0.0\" \"cd Backend && npx prisma migrate deploy && npm run dev\" \"cd AI-services && source .venv/bin/activate && uvicorn app.main:app --host 0.0.0.0 --port 8001\"",
+    "setup": "npm install && npm --prefix Backend install && npm --prefix Frontend install && python3 -m venv AI-services/.venv && AI-services/.venv/bin/pip install -r AI-services/requirements.txt",
+    "dev": "docker compose up -d db && npm run db:migrate && concurrently --names frontend,backend,python --prefix-colors cyan,green,magenta \"npm --prefix Frontend run dev -- --host 0.0.0.0\" \"npm --prefix Backend run dev\" \"cd AI-services && source .venv/bin/activate && uvicorn app.main:app --host 0.0.0.0 --port 8001\"",
+    "db:migrate": "npm --prefix Backend run db:migrate",
+    "db:generate": "npm --prefix Backend run db:generate",
+    "build": "npm --prefix Backend run build && npm --prefix Frontend run build",
+    "index:rag": "npm --prefix Backend run index:rag",
     "down": "docker compose down"
   },
   "devDependencies": {

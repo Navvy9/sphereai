@@ -49,9 +49,10 @@ from app.services.s3_service import S3Service
 from app.schemas import ChatRequest, ChatResult, EmbedRequest, EmbedResult, IndexDocumentRequest, IndexDocumentResult, TextChunk
 
 try:
-    from openai import OpenAI
+    from openai import AuthenticationError, OpenAI
 except ImportError:  # pragma: no cover - optional until dependencies are installed
     OpenAI = None
+    AuthenticationError = None
 
 registry = ProcessorRegistry()
 s3_service = S3Service()
@@ -81,7 +82,13 @@ def _chunk_text(text: str, chunk_size: int = 1400, overlap: int = 200) -> list[s
 def _embed(text: str) -> list[float]:
     if openai_client is None:
         raise HTTPException(status_code=503, detail="OPENAI_API_KEY is not configured")
-    response = openai_client.embeddings.create(model=EMBEDDING_MODEL, input=text)
+    try:
+        response = openai_client.embeddings.create(model=EMBEDDING_MODEL, input=text)
+    except AuthenticationError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="OpenAI rejected the API key. Verify OPENAI_API_KEY in AI-services/.env.",
+        ) from exc
     return response.data[0].embedding
 
 
@@ -161,11 +168,17 @@ if FastAPI is not None:
             "content": f"Document context:\n{context_text or '[No relevant documents found]'}\n\nQuestion:\n{request.question}",
         })
 
-        response = openai_client.chat.completions.create(
-            model=CHAT_MODEL,
-            messages=messages,
-            temperature=0.2,
-        )
+        try:
+            response = openai_client.chat.completions.create(
+                model=CHAT_MODEL,
+                messages=messages,
+                temperature=0.2,
+            )
+        except AuthenticationError as exc:
+            raise HTTPException(
+                status_code=502,
+                detail="OpenAI rejected the API key. Verify OPENAI_API_KEY in AI-services/.env.",
+            ) from exc
         return ChatResult(answer=response.choices[0].message.content or "")
 
     @app.post("/process", response_model=ProcessingResult)
