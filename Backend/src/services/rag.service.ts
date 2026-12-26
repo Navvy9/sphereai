@@ -99,6 +99,22 @@ export async function getChatConversation(userId: string, conversationId: string
   });
 }
 
+export async function deleteChatConversation(
+  userId: string,
+  conversationId: string
+) {
+  const conversation = await prisma.chatConversation.findFirst({
+    where: { id: conversationId, userId },
+    select: { id: true },
+  });
+  if (!conversation) return false;
+
+  await prisma.chatConversation.delete({
+    where: { id: conversation.id },
+  });
+  return true;
+}
+
 export async function indexDocumentText(
   documentId: string,
   userId: string,

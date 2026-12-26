@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import {
   chatWithDocuments,
+  deleteChatConversation,
   getChatConversation,
   getChatConversations,
 } from "../services/rag.service";
@@ -95,5 +96,25 @@ export const getConversation = async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error("[chat] Conversation load failed:", error?.message);
     return res.status(500).json({ message: "Unable to load conversation" });
+  }
+};
+
+export const deleteConversation = async (req: Request, res: Response) => {
+  const anyReq = req as any;
+  const user = anyReq.userRecord;
+  if (!user) return res.status(401).json({ message: "Unauthorized" });
+
+  try {
+    const deleted = await deleteChatConversation(
+      user.id,
+      String(req.params.id)
+    );
+    if (!deleted) {
+      return res.status(404).json({ message: "Conversation not found" });
+    }
+    return res.json({ deleted: true });
+  } catch (error: any) {
+    console.error("[chat] Conversation delete failed:", error?.message);
+    return res.status(500).json({ message: "Unable to delete conversation" });
   }
 };
