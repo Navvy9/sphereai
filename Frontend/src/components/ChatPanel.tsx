@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useAuth } from "react-oidc-context";
 import { API_BASE_URL } from "../config";
@@ -12,6 +12,19 @@ type ChatResponse = {
   answer: string;
   sources: Array<{ documentId: string; fileName: string }>;
   message?: string;
+  conversationId?: string;
+};
+
+type ConversationSummary = {
+  id: string;
+  title: string | null;
+};
+
+type StoredConversation = {
+  messages: Array<{
+    role: "user" | "assistant";
+    content: string;
+  }>;
 };
 
 export default function ChatPanel() {
@@ -21,12 +34,62 @@ export default function ChatPanel() {
   const [sources, setSources] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [conversationId, setConversationId] = useState<string>();
 
   const suggestions = [
     "Summarize my documents",
     "Find a date or deadline",
     "What details should I know?",
   ];
+
+  useEffect(() => {
+    if (!auth.user?.access_token) return;
+
+    const loadLatestConversation = async () => {
+      try {
+        const listResponse = await fetch(`${API_BASE_URL}/api/chat/conversations`, {
+          headers: {
+            Authorization: `Bearer ${auth.user?.access_token || ""}`,
+            "x-id-token": auth.user?.id_token || "",
+          },
+        });
+        if (!listResponse.ok) return;
+        const conversations = (await listResponse.json()) as ConversationSummary[];
+        if (!conversations.length) return;
+
+        const latest = conversations[0];
+        const conversationResponse = await fetch(
+          `${API_BASE_URL}/api/chat/conversations/${latest.id}`,
+          {
+            headers: {
+              Authorization: `Bearer ${auth.user?.access_token || ""}`,
+              "x-id-token": auth.user?.id_token || "",
+            },
+          }
+        );
+        if (!conversationResponse.ok) return;
+        const conversation =
+          (await conversationResponse.json()) as StoredConversation;
+
+        setConversationId(latest.id);
+        setMessages(
+          conversation.messages
+            .filter(
+              (message) =>
+                message.role === "user" || message.role === "assistant"
+            )
+            .map((message) => ({
+              role: message.role,
+              content: message.content,
+            }))
+        );
+      } catch {
+        // The chat can still create a new conversation if loading fails.
+      }
+    };
+
+    void loadLatestConversation();
+  }, [auth.user?.access_token, auth.user?.id_token]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -49,10 +112,14 @@ export default function ChatPanel() {
         body: JSON.stringify({
           question: text,
           history: messages,
+          conversationId,
         }),
       });
       const data = (await response.json()) as ChatResponse;
       if (!response.ok) throw new Error(data.message || "Unable to answer");
+      if (data.conversationId) {
+        setConversationId(data.conversationId);
+      }
 
       setMessages((current) => [
         ...current,

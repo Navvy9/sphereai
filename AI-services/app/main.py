@@ -64,7 +64,7 @@ EMBEDDING_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
 CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-4o-mini")
 
 
-def _chunk_text(text: str, chunk_size: int = 1400, overlap: int = 200) -> list[str]:
+def _chunk_text(text: str, chunk_size: int = 900, overlap: int = 120) -> list[str]:
     cleaned = " ".join(text.split())
     if not cleaned:
         return []
@@ -160,7 +160,7 @@ if FastAPI is not None:
                 ),
             }
         ]
-        for message in request.history[-8:] if request.history else []:
+        for message in request.history[-4:] if request.history else []:
             if message.role in ("user", "assistant"):
                 messages.append({"role": message.role, "content": message.content})
         messages.append({
@@ -173,6 +173,7 @@ if FastAPI is not None:
                 model=CHAT_MODEL,
                 messages=messages,
                 temperature=0.2,
+                max_tokens=400,
             )
         except AuthenticationError as exc:
             raise HTTPException(
